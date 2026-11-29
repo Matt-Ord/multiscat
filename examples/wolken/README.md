@@ -16,11 +16,6 @@ theta = 40 deg, phi = 0), and compares it to the
 Wolken used 29 channels, so the curves here, which are converged, are not
 identical to the original.
 
-The arrows are Wolken's analytic positions. B is a bound state (selective
-adsorption) resonance, where the energy of motion normal to the surface in a
-closed diffraction channel matches a bound level of the laterally averaged
-potential. T is a threshold, where a diffraction channel opens.
-
 The FORTRAN results are stored in `cambridge_specular.json`, so no Fortran
 compiler is needed:
 
@@ -28,8 +23,8 @@ compiler is needed:
 uv run --extra dev python examples/wolken/plot_validation.py
 ```
 
-Only the specular intensities are cached (in `data/`). Add `--recompute` after
-changing the potential or the solver.
+Only the specular intensities are cached (in `data/`). Delete the cache after
+changing the potential, the energies or the solver.
 
 To regenerate the FORTRAN data (needs `git`, `make` and `gfortran`):
 
