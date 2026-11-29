@@ -16,27 +16,39 @@ from typing import TYPE_CHECKING
 
 import matplotlib.pyplot as plt
 import numpy as np
-from conditions import CONVERGED, build_potential, specular_intensity
-from slate_core import plot
+from potential import HELIUM_MASS, build_potential
+from scipy.constants import electron_volt  # type: ignore[import-untyped]
+from slate_core import basis, plot
 from slate_core.util import cached
+
+from multiscat import OptimizationConfig, ScatteringCondition, get_scattering_matrix
 
 if TYPE_CHECKING:
     from matplotlib.axes import Axes
 
 
-def _solve_specular(energy_mev: float, potential) -> float:  # noqa: ANN001
-    intensity, _flux = specular_intensity(
-        energy_mev,
-        potential,
-        CONVERGED,
-        backend="scipy",
+def _solve_specular(energy_mev: float, potential, theta: float, phi: float) -> float:  # noqa: ANN001
+    condition = ScatteringCondition.from_angles(
+        mass=HELIUM_MASS,
+        energy=energy_mev * electron_volt * 10**-3,
+        theta=theta,
+        phi=phi,
+        potential=potential,
     )
-    return intensity
+    # A looser precision dominates the error near the channel thresholds
+    config = OptimizationConfig(precision=1e-9, max_iterations=1000)
+    s_matrix = get_scattering_matrix(condition, config, backend="scipy")
+    intensities = s_matrix.with_basis(
+        basis.transformed_from_metadata(s_matrix.basis.metadata()),
+    ).raw_data
+    return float(np.real(intensities[0]))
 
 
 @cached(Path(__file__).parents[2] / "data" / "wolken_specular.multiscat.pkl")
-def _calculate_specular(energies: list[float]) -> np.ndarray:
-    solve = partial(_solve_specular, potential=build_potential(CONVERGED))
+def _calculate_specular(energies: list[float], theta: float, phi: float) -> np.ndarray:
+    # Converged: more channels or a longer box change the intensity by < 0.001
+    potential = build_potential((12, 12, 150))
+    solve = partial(_solve_specular, potential=potential, theta=theta, phi=phi)
     # The workers would otherwise each start many threads, and run far slower
     os.environ.setdefault("OMP_NUM_THREADS", "1")
     with ProcessPoolExecutor() as executor:
@@ -74,7 +86,11 @@ if __name__ == "__main__":
     )
     energies = reference["energy_mev"]
     original = np.array(reference["specular_intensity"])
-    new = _calculate_specular(energies)
+    new = _calculate_specular(
+        energies,
+        theta=np.deg2rad(reference["theta_deg"]),
+        phi=np.deg2rad(reference["phi_deg"]),
+    )
 
     fig, (ax_intensity, ax_difference) = plt.subplots(
         2,
