@@ -22,8 +22,8 @@ from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 
 import numpy as np
-from conditions import HELIUM_4_MASS, MEV, MORSE_PARAMETERS, PHI, THETA, UNIT_CELL
-from scipy.constants import angstrom, atomic_mass, hbar
+from potential import HELIUM_MASS, MORSE_PARAMETERS, UNIT_CELL, Z_HEIGHT
+from scipy.constants import angstrom, atomic_mass, electron_volt, hbar
 
 HERE = Path(__file__).parent
 OUTPUT = HERE / "cambridge_specular.json"
@@ -38,7 +38,9 @@ ARRAY_SIZES = {
     "nfcx": 16,  # cspell: disable-line
     "nmax": 256,  # diffraction channels  # cspell: disable-line
 }
-Z_MIN, Z_MAX = 0.0, 16.0  # angstrom, as for the scipy calculation
+Z_MIN, Z_MAX = 0.0, round(Z_HEIGHT / angstrom, 6)  # angstrom
+THETA, PHI = 40.0, 0.0  # degrees, as for figure 7 of Wolken
+MEV = 1e-3 * electron_volt
 N_Z_POTENTIAL = ARRAY_SIZES["NZFIXED_MAX"]  # cspell: disable-line
 MAX_CLOSED_ENERGY = (
     200  # dmax, largest k_parallel^2 - k^2 of a channel, A^-2  # cspell: disable-line
@@ -104,7 +106,7 @@ def write_inputs(directory: Path) -> None:
 
     # The FORTRAN takes the mass in amu, rescaled here to use the exact hbar
     hbar_squared = hbar**2 / (atomic_mass * angstrom**2 * MEV)
-    mass = HELIUM_4_MASS / atomic_mass * FORTRAN_HBAR_SQUARED / hbar_squared
+    mass = HELIUM_MASS / atomic_mass * FORTRAN_HBAR_SQUARED / hbar_squared
     lattice = UNIT_CELL / angstrom
     config = [
         "FourierLabels.in",
@@ -137,10 +139,7 @@ def run_batch(executable: Path, energies: list[float]) -> list[tuple[float, floa
         write_inputs(directory)
         (directory / "scatCond.in").write_text(
             "Energy (meV), theta, phi\n"
-            + "".join(
-                f"{e!r},{np.rad2deg(THETA):.10f},{np.rad2deg(PHI):.10f}\n"
-                for e in energies
-            ),
+            + "".join(f"{e!r},{THETA},{PHI}\n" for e in energies),
         )
         output = subprocess.run(
             [str(executable), "Multiscat.conf"],
@@ -220,6 +219,8 @@ if __name__ == "__main__":
                     "(beta=0.1, theta=40 deg, phi=0)"
                 ),
                 "source": f"{REPOSITORY} at {COMMIT}",
+                "theta_deg": THETA,
+                "phi_deg": PHI,
                 "z_range_angstrom": [Z_MIN, Z_MAX],
                 "max_closed_energy": MAX_CLOSED_ENERGY,
                 "max_index": MAX_INDEX,
