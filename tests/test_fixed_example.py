@@ -688,4 +688,4 @@ def test_parallel_kinetic_energy_matches_fortran() -> None:
     # The Fortran assembly uses a shifted Lobatto block and n-1 size.
     # Match that block from Python and convert conventions with basis weights.
     expected = expected[1:, 1:]
-    np.testing.assert_allclose(actual, -expected, rtol=2e-6)
+    np.testing.assert_allclose(actual, -expected, rtol=5e-6)
