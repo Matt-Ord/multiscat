@@ -91,7 +91,7 @@ def specular_intensity(
     # Closed channels carry no flux
     k = np.array(condition.incident_k)
     g = 2 * np.pi / UNIT_CELL
-    m = np.fft.fftfreq(resolution.n_xy, 1 / resolution.n_xy)
+    m = np.fft.fftfreq(resolution.n_xy, 1 / resolution.n_xy)  # cspell: disable-line
     open_channels = (
         (k[0] + g * m[:, None]) ** 2 + (k[1] + g * m[None, :]) ** 2
     ) < np.dot(k, k)

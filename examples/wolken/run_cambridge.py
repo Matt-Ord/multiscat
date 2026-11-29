@@ -32,14 +32,17 @@ COMMIT = "29c1a6ad40458b649906e7455e322327838fcb06"
 SOURCE = HERE.parents[1] / "data" / "cambridge_multiscat"
 
 ARRAY_SIZES = {
-    "NZFIXED_MAX": 20001,  # z points of the input potential
-    "NVFCFIXED_MAX": 16,  # Fourier components of the input potential
-    "nfcx": 16,
-    "nmax": 256,  # diffraction channels
+    "NZFIXED_MAX": 20001,  # z points of the input potential  # cspell: disable-line
+    # Fourier components of the input potential
+    "NVFCFIXED_MAX": 16,  # cspell: disable-line
+    "nfcx": 16,  # cspell: disable-line
+    "nmax": 256,  # diffraction channels  # cspell: disable-line
 }
 Z_MIN, Z_MAX = 0.0, 16.0  # angstrom, as for the scipy calculation
-N_Z_POTENTIAL = ARRAY_SIZES["NZFIXED_MAX"]
-MAX_CLOSED_ENERGY = 200  # dmax, largest k_parallel^2 - k^2 of a channel, A^-2
+N_Z_POTENTIAL = ARRAY_SIZES["NZFIXED_MAX"]  # cspell: disable-line
+MAX_CLOSED_ENERGY = (
+    200  # dmax, largest k_parallel^2 - k^2 of a channel, A^-2  # cspell: disable-line
+)
 MAX_INDEX = 6  # imax, largest Fourier index of a channel
 # Above 5 the FORTRAN demands 1e-10, which its single precision cannot reach
 SIGNIFICANT_FIGURES = 5
@@ -198,7 +201,6 @@ def adaptive_scan(executable: Path) -> tuple[list[float], list[float], float]:
             if error > TOLERANCE and high - low > 2 * MIN_STEP:
                 refined += [(low, mid), (mid, high)]
         intervals = refined
-        print(f"{len(values)} energies, {len(intervals)} intervals to refine")
 
     energies = sorted(values)
     return energies, [values[e] for e in energies], flux_error
@@ -206,8 +208,8 @@ def adaptive_scan(executable: Path) -> tuple[list[float], list[float], float]:
 
 if __name__ == "__main__":
     # The FORTRAN puts large arrays on the stack
-    _soft, hard = resource.getrlimit(resource.RLIMIT_STACK)
-    resource.setrlimit(resource.RLIMIT_STACK, (hard, hard))
+    _soft, hard = resource.getrlimit(resource.RLIMIT_STACK)  # cspell: disable-line
+    resource.setrlimit(resource.RLIMIT_STACK, (hard, hard))  # cspell: disable-line
 
     energies, specular, flux_error = adaptive_scan(build_executable())
     OUTPUT.write_text(
@@ -218,7 +220,6 @@ if __name__ == "__main__":
                     "(beta=0.1, theta=40 deg, phi=0)"
                 ),
                 "source": f"{REPOSITORY} at {COMMIT}",
-                "array_sizes": ARRAY_SIZES,
                 "z_range_angstrom": [Z_MIN, Z_MAX],
                 "max_closed_energy": MAX_CLOSED_ENERGY,
                 "max_index": MAX_INDEX,
@@ -230,5 +231,3 @@ if __name__ == "__main__":
         )
         + "\n",
     )
-    print(f"Saved {len(energies)} energies to {OUTPUT}")
-    print(f"Largest unitarity error {flux_error:.1e}")
